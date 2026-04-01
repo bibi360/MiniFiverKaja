@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Add Services</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body { font-family: Arial, sans-serif; background-color: #e9f7f7; }
+.btn-role { background-color: #007373; color:white; border:none; }
+.btn-role:hover { background-color:#005f5f; }
+.card-hover:hover { transform: translateY(-5px); transition: 0.3s; }
+#sidebar { position: fixed; left: -250px; top: 0; width: 250px; height: 100%; background-color: #007373; color: white; transition: 0.3s; padding-top: 60px; }
+#sidebar.active { left: 0; }
+#sidebar a { color: white; display: block; padding: 10px 20px; text-decoration: none; }
+#sidebar a:hover { background-color: #005f5f; }
+#content { margin-left: 0; transition: margin-left 0.3s; padding: 20px; }
+#content.active { margin-left: 250px; }
+.sidebar-toggle { background-color: #007373; border: none; color: white; padding: 6px 12px; cursor: pointer; }
+.sidebar-toggle:hover { background-color: #005f5f; }
+.card-preview img { max-width: 150px; margin-top: 10px; border-radius: 5px; }
+.card-body { padding: 10px; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div id="sidebar">
+  <h4 class="text-center mb-4">Market Place</h4>
+  <a href="freelancer_dashboard.html">Dashboard</a>
+  <a href="add_service.html">Add Services</a>
+  <a href="Customer_List.html">Customer List</a>
+  <a href="#" onclick="logout()">Logout</a>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark" style="background-color: #007373;">
+  <button class="sidebar-toggle ms-3" onclick="toggleSidebar()">☰ Menu</button>
+  <span class="navbar-brand ms-3">Freelancer Dashboard</span>
+</nav>
+
+<!-- Main Content -->
+<div id="content">
+  <h3 class="mb-4">My Services</h3>
+  <div class="row mb-5" id="servicesList"></div>
+
+  <h3 class="mb-4">Add Service</h3>
+  <div class="card p-4">
+    <form id="serviceForm">
+      <div class="mb-3">
+        <label for="serviceName" class="form-label">Service Name</label>
+        <input type="text" class="form-control" id="serviceName" required>
+      </div>
+      <div class="mb-3">
+        <label for="serviceSkill" class="form-label">Skill</label>
+        <input type="text" class="form-control" id="serviceSkill" required>
+      </div>
+      <div class="mb-3">
+        <label for="servicePrice" class="form-label">Price ($)</label>
+        <input type="number" class="form-control" id="servicePrice" required>
+      </div>
+      <div class="mb-3">
+        <label for="serviceImage" class="form-label">Upload Image</label>
+        <input type="file" class="form-control" id="serviceImage" accept="image/*">
+        <div class="card-preview" id="imagePreview"></div>
+      </div>
+      <button type="submit" class="btn btn-role w-100">Add Service</button>
+    </form>
+  </div>
+</div>
+
+<script>
+// Sidebar toggle
+function toggleSidebar(){
+  document.getElementById("sidebar").classList.toggle("active");
+  document.getElementById("content").classList.toggle("active");
+}
+
+function logout(){
+  alert("Logout clicked (no logic)");
+}
+
+// Image preview & convert to base64
+let uploadedImageBase64 = "";
+document.getElementById("serviceImage").addEventListener("change", function(e){
+  const file = e.target.files[0];
+  if(file){
+    const reader = new FileReader();
+    reader.onload = function(event){
+      uploadedImageBase64 = event.target.result;
+      document.getElementById("imagePreview").innerHTML = `<img src="${uploadedImageBase64}" alt="Preview">`;
+    }
+    reader.readAsDataURL(file);
+  }
+});
+
+// Add Service form submission
+document.getElementById("serviceForm").addEventListener("submit", function(e){
+  e.preventDefault();
+
+  const service = {
+    id: Date.now(),
+    name: document.getElementById("serviceName").value,
+    skill: document.getElementById("serviceSkill").value,
+    price: document.getElementById("servicePrice").value,
+    img: uploadedImageBase64 || "https://via.placeholder.com/150"
+  };
+
+  // Save to localStorage using "services" key
+  const services = JSON.parse(localStorage.getItem("services")) || [];
+  services.push(service);
+  localStorage.setItem("services", JSON.stringify(services));
+
+  alert("Service added successfully!");
+  this.reset();
+  document.getElementById("imagePreview").innerHTML = "";
+  uploadedImageBase64 = "";
+
+  renderServices();
+});
+
+// Render Services in Add Service page
+function renderServices(){
+  const container = document.getElementById("servicesList");
+  container.innerHTML = "";
+  const services = JSON.parse(localStorage.getItem("services")) || [];
+  if(services.length === 0){
+    container.innerHTML = `<p class="text-muted">No services added yet.</p>`;
+    return;
+  }
+  services.forEach((s, index) => {
+    container.innerHTML += `
+      <div class="col-md-2 col-sm-6 mb-3 justify-content-center position-relative">
+        <div class="card shadow p-2 text-center" style="max-width: 220px;">
+          <!-- Delete Button -->
+          <button onclick="deleteService(${index})" style="
+            position:absolute;
+            top:5px;
+            right:5px;
+            background:red;
+            border:none;
+            color:white;
+            font-weight:bold;
+            border-radius:50%;
+            width:30px;
+            height:30px;
+            cursor:pointer;
+          ">×</button>
+
+          <img src="${s.img}" class="card-img-top" style="height:130px; object-fit:cover; border-radius:5px;" alt="${s.name}">
+          <div class="card-body p-2">
+            <h5 class="mb-1" style="font-size:1rem;">${s.name}</h5>
+            <p class="text-muted mb-1" style="font-size:0.85rem;">${s.skill}</p>
+            <p class="fw-bold mb-1" style="font-size:0.9rem;">$${s.price}</p>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// Delete service function
+function deleteService(index){
+  let services = JSON.parse(localStorage.getItem("services")) || [];
+  services.splice(index, 1);
+  localStorage.setItem("services", JSON.stringify(services));
+  renderServices();
+}
+
+// Initial render
+renderServices();
+
+
+function logout(){
+  localStorage.removeItem("currentUser");
+  window.location.href = "index.html";
+}
+
+</script>
+</body>
+</html>
